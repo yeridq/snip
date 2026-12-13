@@ -13,6 +13,12 @@
   <a href="public/snip-intro.mp4?raw=1"><img src="./docs/media/pink-sheep-preview.webp?raw=true" width="560" alt="Snip captures a pink sheep in Minecraft and turns it into the app icon"></a>
 </p>
 
+## Uninstall
+
+Open **Settings → General** in Snip and select **Uninstall…**. Finish recording and save any replay you want to keep first. Snip closes, removes the running copy, turns off startup and restores Windows snipping shortcuts. Your library, screenshots, recordings and saved clips stay on disk.
+
+If you used the installer script, you can also remove Snip from **Windows Settings → Apps → Installed apps**.
+
 ## Default shortcuts
 
 | Action | Shortcut | Requires |

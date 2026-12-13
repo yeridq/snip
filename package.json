@@ -1,7 +1,7 @@
 {
   "name": "snip-ui",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Snip - the window of the tray app that replaces the Windows Snipping Tool (Tauri 2 + React)",
   "type": "module",
   "scripts": {

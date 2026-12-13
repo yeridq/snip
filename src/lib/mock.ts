@@ -698,7 +698,7 @@ const DEVICES: AudioDevices = {
 };
 
 const STATUS: SystemStatus = {
-  version: "0.1.4",
+  version: "0.1.5",
   capturesDir: CAPTURES_DIR,
 };
 
@@ -1446,6 +1446,10 @@ export async function invoke(cmd: string, args?: Record<string, unknown>): Promi
     case "check_update":
       if (params.get("update") === "offline") throw "Couldn’t reach GitHub. Try again later.";
       return params.has("update") ? "0.2.0" : null;
+    case "uninstall_snip":
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (params.get("uninstall") === "error") throw "Couldn’t start the uninstaller.";
+      return null;
     case "install_update":
       await new Promise((resolve) => setTimeout(resolve, 600));
       if (params.get("update") === "error") throw "Update download failed. Try again later.";

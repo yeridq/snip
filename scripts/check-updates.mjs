@@ -27,6 +27,31 @@ const manual = async () => {
   await page.getByText("Check for updates", { exact: true }).click();
 };
 try {
+  const remove = button("Uninstall…");
+  const confirm = button("Uninstall Snip");
+  const uninstall = page.getByRole("dialog", { name: "Uninstall Snip?" });
+  await page.goto(origin + "?settings=general&recording=1");
+  await remove.waitFor();
+  assert.ok(await remove.isDisabled());
+  await page.goto(origin + "?settings=general&uninstall=error");
+  await remove.click();
+  await uninstall.screenshot({ path: ".shots/uninstall-confirm.png" });
+  assert.ok(await button("Cancel").evaluate(el => document.activeElement === el));
+  await page.keyboard.press("Escape");
+  await uninstall.waitFor({ state: "hidden" });
+  await remove.click();
+  await confirm.click();
+  await uninstall.getByRole("alert").waitFor();
+  assert.ok(await confirm.isEnabled());
+  await button("Cancel").click();
+  await page.goto(origin + "?settings=general");
+  await remove.scrollIntoViewIfNeeded();
+  await page.getByRole("region").filter({ has: remove }).screenshot({ path: ".shots/uninstall-settings.png" });
+  await remove.click();
+  await confirm.click();
+  await button("Uninstalling…").waitFor();
+  await uninstall.waitFor({ state: "hidden" });
+
   await page.goto(origin);
   await manual();
   await page.getByText("Snip is up to date").waitFor();

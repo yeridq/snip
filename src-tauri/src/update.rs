@@ -9,7 +9,7 @@ use std::{
     io::{Read, Write},
     path::Path,
     process::Command,
-    sync::{atomic::Ordering, mpsc, Arc},
+    sync::{mpsc, Arc},
     time::Duration,
 };
 use tempfile::TempPath;
@@ -174,18 +174,6 @@ pub async fn check_update() -> Result<Option<String>, String> {
     .map_err(|_| NETWORK)?
 }
 
-fn idle(app: &App) -> Result<(), String> {
-    if app.recording.lock().is_some()
-        || app.recording_starting.load(Ordering::Acquire)
-        || app.recording_stopping.load(Ordering::Acquire)
-        || app.replay_saving.load(Ordering::Acquire)
-        || app.restore_window.load(Ordering::Acquire)
-    {
-        return Err("Finish recording or saving your capture before updating.".into());
-    }
-    Ok(())
-}
-
 #[tauri::command]
 pub async fn install_update(app: tauri::State<'_, Arc<App>>, version: String) -> Result<(), String> {
     if !cfg!(feature = "custom-protocol") {
@@ -193,7 +181,7 @@ pub async fn install_update(app: tauri::State<'_, Arc<App>>, version: String) ->
     }
     let app = app.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        idle(&app)?;
+        app.require_idle("updating")?;
         let github = GitHub::connect()?;
         let (_, asset) = github
             .latest()?
@@ -212,7 +200,7 @@ pub async fn install_update(app: tauri::State<'_, Arc<App>>, version: String) ->
 
 pub(super) fn apply(app: &App, file: TempPath) -> Result<(), String> {
     // A recording may have started during the download. This runs on the capture worker.
-    idle(app)?;
+    app.require_idle("updating")?;
     let exe = std::env::current_exe().map_err(|_| INSTALL)?;
     replace_and_start(&exe, file).map_err(|_| INSTALL.into())
 }

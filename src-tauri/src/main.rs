@@ -6,6 +6,7 @@ mod default_snip;
 mod library;
 mod settings;
 mod system;
+mod uninstall;
 mod update;
 
 use std::path::PathBuf;
@@ -69,6 +70,7 @@ pub(crate) enum Ev {
     ReplayToggle,
     /// Install a verified update on the same queue as recording and clip actions.
     InstallUpdate(tempfile::TempPath, Sender<Result<(), String>>),
+    Uninstall(Sender<Result<(), String>>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -185,6 +187,18 @@ pub struct App {
 impl App {
     pub(crate) fn send(&self, e: Ev) {
         let _ = self.tx.lock().send(e);
+    }
+
+    fn require_idle(&self, action: &str) -> Result<(), String> {
+        if self.recording.lock().is_some()
+            || self.recording_starting.load(Ordering::Acquire)
+            || self.recording_stopping.load(Ordering::Acquire)
+            || self.replay_saving.load(Ordering::Acquire)
+            || self.restore_window.load(Ordering::Acquire)
+        {
+            return Err(format!("Finish recording or saving your capture before {action}."));
+        }
+        Ok(())
     }
 
     pub fn settings_file(&self) -> PathBuf {
@@ -1363,6 +1377,15 @@ fn worker(app: Arc<App>, rx: Receiver<Ev>) {
                 }
             }
             Ev::Clip => save_clip(&app),
+            Ev::Uninstall(reply) => {
+                let result = app.require_idle("uninstalling").and_then(|_| uninstall::start());
+                let started = result.is_ok();
+                let _ = reply.send(result);
+                if started {
+                    quit(&app);
+                    break;
+                }
+            }
             Ev::InstallUpdate(file, reply) => match update::apply(&app, file) {
                 Ok(()) => {
                     let _ = reply.send(Ok(()));
@@ -1687,6 +1710,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             update::check_update,
             update::install_update,
+            uninstall::uninstall_snip,
             commands::list_captures,
             commands::delete_captures,
             commands::delete_all_captures,

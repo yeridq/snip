@@ -3469,7 +3469,7 @@ checksum = "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46"
 
 [[package]]
 name = "snip"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3491,7 +3491,7 @@ dependencies = [
 
 [[package]]
 name = "snip-native"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3503,7 +3503,7 @@ dependencies = [
 
 [[package]]
 name = "snip-record"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "log",
  "parking_lot",

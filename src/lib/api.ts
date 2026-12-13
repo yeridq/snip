@@ -41,6 +41,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 export const api = {
   checkUpdate: () => call<string | null>("check_update"),
   installUpdate: (version: string) => call<void>("install_update", { version }),
+  uninstallSnip: () => call<void>("uninstall_snip"),
   editorImage: async (capture: Capture) => {
     if (IS_TAURI) {
       const png = await invoke<ArrayBuffer>("editor_image", { id: capture.id });

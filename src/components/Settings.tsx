@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { IS_TAURI, api, on, pickFolder } from "@/lib/api";
 import { clipSourceName, clipSourceSubtitle } from "@/lib/clipSource";
 import { cn, formatBytes, formatSeconds, formatWhen, nounOf, plural, shortFolder, type CaptureTab, type StorageUsage } from "@/lib/format";
-import { audioLevelsStore, replayStore, useStore, useStoreValue } from "@/lib/store";
+import { audioLevelsStore, recordingStore, replayStore, useStore, useStoreValue } from "@/lib/store";
 import { trackPlan } from "@/lib/tracks";
 import type {
   AudioDevice,
@@ -475,6 +475,7 @@ export default function SettingsPanel({
             <div className="px-3.5 py-2">
               <StatusLine label="Version" value={status ? `v${status.version}` : "…"} tone="muted" plain />
             </div>
+            <UninstallSnip disabled={defaultBusy} />
           </Group>
         </>
       );
@@ -1120,6 +1121,56 @@ function StorageUsagePanel({ captures, usage, onReview, onOpen }: {
         )}
       </> : <p role="status" className="px-3.5 py-3 text-[13px] text-fg-secondary">Loading capture sizes…</p>}
     </Group>
+  );
+}
+
+function UninstallSnip({ disabled }: { disabled: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const recording = useStoreValue(recordingStore, (s) => s.active);
+  const replay = useStoreValue(replayStore, (s) => !!s?.running);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function uninstall() {
+    setBusy(true);
+    setError("");
+    try {
+      await api.uninstallSnip();
+      dialog.current?.close();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Row label="Uninstall Snip" hint={recording ? "Finish recording to uninstall Snip." : "Keep your captures and library on this PC."}>
+      <PillButton size="xs" variant="ghost" disabled={disabled || recording} aria-haspopup="dialog"
+        onClick={() => { setError(""); dialog.current?.showModal(); }}>
+        Uninstall…
+      </PillButton>
+      <dialog ref={dialog} data-snip-modal aria-labelledby="uninstall-title" aria-describedby="uninstall-body"
+        onCancel={(e) => { if (busy) e.preventDefault(); }}
+        className="m-auto w-[400px] max-w-[94vw] rounded-[22px] border border-white/10 bg-surface p-6 text-fg shadow-2xl backdrop:bg-black/70">
+        <h3 id="uninstall-title" className="text-[16px] font-semibold">Uninstall Snip?</h3>
+        <p id="uninstall-body" className="mt-2 text-[13px] leading-relaxed text-fg-secondary">
+          Snip will close, remove this copy and restore your Windows shortcuts. Your screenshots, recordings and saved clips will stay on this PC.
+        </p>
+        {replay && (
+          <p className="mt-2 text-[13px] text-fg-muted">Save any replay you want to keep before uninstalling.</p>
+        )}
+        {(recording || error) && (
+          <p role="alert" className="mt-3 text-[13px] text-negative">{recording ? "Finish recording to uninstall Snip." : error}</p>
+        )}
+        <div className="mt-6 flex justify-end gap-2.5">
+          <PillButton variant="ghost" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</PillButton>
+          <PillButton variant="danger" disabled={busy || recording} onClick={() => void uninstall()}>
+            {busy ? "Uninstalling…" : "Uninstall Snip"}
+          </PillButton>
+        </div>
+      </dialog>
+    </Row>
   );
 }
 
