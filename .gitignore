@@ -1,0 +1,6 @@
+/target/
+/dist/
+/.shots/
+/.rec-test/
+node_modules/
+src-tauri/gen/

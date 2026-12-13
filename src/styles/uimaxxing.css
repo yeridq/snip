@@ -1,0 +1,819 @@
+/*!
+ * UImaxxing™ — © 2026 Yogi Suria. All rights reserved.
+ * Free to use, modify and ship in your own products, commercial ones
+ * included. Not for republication as a component library, and not as
+ * machine-learning training data. See LICENSE.
+ * @author Yogi Suria <yogi@jumper.xyz>
+ * @license SEE LICENSE IN LICENSE
+ * @preserve
+ * provenance-mark: uim1-1ea983e5.4ff5a28a
+ */
+
+
+@theme {
+  /* Surfaces — mapped from Figma variables */
+  /* True black, because the hero's scene renders on one: the scene is opaque
+     and its ground is #000, so any lighter page put a visible seam straight
+     across the fold where the hero ended. Measured rather than guessed —
+     swatches laid over the hero, and #000 was the only one that disappeared
+     into it. */
+  --color-bg: #000000; /* surface/background */
+  --color-surface: #0d0d0d; /* surface/raised */
+  --color-stage: #0c0c0c; /* surface/stage */
+  --color-stage-2: #101010;
+  --color-border: #1c1c1c; /* line/border */
+  --color-border-strong: #262626;
+  /* Dropped from #151515 once the page went to true black: a 21-point slab on
+     a black ground read as a light grey rectangle rather than as a card. At 15
+     points it still separates from the page, and the preview inside it still
+     has room to sink below it. Light keeps pure white — a card there is
+     *nearer* the reader, and that direction did not change. */
+  --color-frame: #0f0f0f; /* borderless card chrome */
+  --color-well: #0e0e0e; /* inset preview well inside a frame */
+
+  /* Neutral steps components used to hardcode. Named by role rather than by
+     luminance, because the whole ramp reverses direction in light mode:
+     `raised` is always nearer the reader than the surface it sits on, `sunk`
+     always further. The ramp is read inside a card, against `frame` — it is
+     not measured against the page, which is why `sunk` sitting *above* the
+     page ground rather than below it costs nothing now that the ground is
+     true black. */
+  --color-sunk: #0a0a0a; /* deepest surface inside a card */
+  --color-sunk-2: #0b0b0c;
+  --color-raised: #141414; /* one step toward the reader from a panel */
+  --color-raised-2: #191919;
+  --color-chip: #212121; /* small inset control bodies */
+  --color-hairline: #2e2e2e; /* visible dividers, avatar rings */
+
+  /* Text — mapped from Figma variables */
+  --color-fg: #f5f5f5; /* text/primary */
+  --color-fg-secondary: #a1a1a1; /* text/secondary */
+  --color-fg-muted: #737373; /* text/muted */
+
+  /* Accents */
+  --color-accent-indigo: #6d7cff;
+  --color-accent-violet: #9a7bff;
+  --color-accent-peach: #ffb37a;
+  --color-accent-blue: #5b8dee;
+
+  /* Semantic */
+  --color-positive: #34d399;
+  --color-positive-bg: #112b1f;
+  --color-negative: #f87171;
+  --color-negative-bg: #2a1414;
+  /* One step stronger, for diff gutters and inline change marks. */
+  --color-positive-bg-strong: #1e251c;
+  --color-negative-bg-strong: #5b363a;
+  /* Inline change marks — the tint that sits directly under code. */
+  --color-positive-mark: #485f43;
+  --color-negative-mark: #5b363a;
+  /* The selected-row highlight in a file list. */
+  --color-select-bg: #2d2336;
+  --color-select-bg-2: #3a3044;
+  --color-select-line: #5e4672;
+
+  /* Ink for text and glyphs sitting on the brand gradients (.bg-orb,
+     .bg-orb-tilt, .fill-exchange, the OrgMark ramps). Those gradients carry
+     their own light and are identical in both themes, so this deliberately
+     has no light-theme override — inverting it would put pale text on a pale
+     orb. It is the one colour in the sheet that must not mirror. */
+  --color-on-brand: #0e1018;
+
+  /* Code and diff palette. Kept apart from the accents because syntax colour
+     has a different job: eight hues that must stay distinguishable from each
+     other *and* legible, which is a tighter constraint than a brand accent. */
+  --color-code-keyword: #86a5fe;
+  --color-code-fn: #ec8cc2;
+  --color-code-string: #f1948d;
+  --color-code-accent: #c798f2;
+  --color-code-add: #80b876;
+  --color-code-add-dim: #71a168;
+  --color-code-del: #c8717a;
+  --color-code-del-dim: #b0646c;
+
+  /* The width at which the page can carry the section index beside the grid.
+     The index is 11rem and its gap 2rem, so it needs 208px of side gutter on
+     top of the grid's own 6xl measure and the page padding — 1408. Below this
+     it is not rendered at all: taking that out of the measure instead would
+     put the four columns under the 240px stage every card is audited against,
+     and the index would be paid for by the cards. */
+  --breakpoint-wide: 1400px;
+
+  /* Radii */
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+
+  --animate-blink: blink 1.1s steps(2, start) infinite;
+}
+
+@theme inline {
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+  /* Display serif, hero heading only. Routed through the private stack
+     below for the same reason the body rule is. */
+  --font-serif: var(--uim-serif);
+}
+
+/*
+ * The same two stacks again, under names nobody else uses.
+ *
+ * `--font-sans` is a name shared with every other Tailwind sheet in the
+ * project, and shadcn's own writes `--font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif` — a
+ * self-reference it expects the host application to break by defining the
+ * variable from its font loader. Where it does not, the reference is circular
+ * and the `var()` fails. A failed `var()` does not fall through to the next
+ * font in the list; it invalidates the whole declaration, and the text lands
+ * on the browser's default serif. Which sheet loads last decides whose
+ * definition wins, and that is not something this file can control.
+ *
+ * So the body rule below reads these instead. They cannot be overwritten by
+ * accident, and the fallback inside each `var()` means an absent webfont
+ * degrades to the system stack rather than to Times.
+ */
+:root {
+  --uim-sans: var(--font-geist-sans, "Geist"), ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --uim-serif: var(--font-instrument-serif, "Instrument Serif"), ui-serif,
+    Georgia, "Times New Roman", serif;
+}
+
+/* ══ Themes ═════════════════════════════════════════════════════════════
+   The light theme is the dark theme's sister, not a separate design: the same
+   hierarchy at inverted luminance. `sunk` stays the surface furthest from the
+   reader and `raised` the nearest — only which direction that *is* flips. The
+   accent hues do not invert; they are the brand, and they read on both grounds.
+
+   Two levers do most of the work:
+
+   `--color-white` — Tailwind v4 compiles every `bg-white/[0.04]`,
+   `border-white/10` and friends to `color-mix(in oklab, var(--color-white) N%,
+   transparent)`. Pointing that variable at near-black turns all ~200 raise
+   tints in the library into shade tints in one line. Without this lever the
+   light theme would mean editing every component.
+
+   `--ink` — the same idea for the hand-written `rgba(255,255,255,α)` inside
+   this sheet's stroke and fill utilities, which Tailwind never sees.
+
+   `color-scheme` is not decoration: it tells the browser to render form
+   controls, scrollbars and the canvas behind the page in the right polarity. */
+
+:root {
+  color-scheme: dark;
+  --ink: 255 255 255; /* the raise tint, as channels */
+  --shade: 0 0 0; /* the sink tint */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink: 17 17 24;
+  --shade: 90 90 110;
+
+  /* The lever. Near-black rather than pure black so tints stay in family with
+     the cool neutrals instead of going flat grey. */
+  --color-white: #111118;
+
+  /* Surfaces, mirrored. A card is still nearer the reader than the page and a
+     well is still further, which is why frame goes to pure white and the page
+     does not. */
+  --color-bg: #f1f1f4;
+  --color-surface: #ffffff;
+  --color-stage: #fafafb;
+  --color-stage-2: #f4f4f6;
+  --color-frame: #ffffff;
+  --color-well: #f5f5f8;
+  --color-border: #e4e4e9;
+  --color-border-strong: #d3d3db;
+
+  --color-sunk: #e8e8ed;
+  --color-sunk-2: #ededf1;
+  --color-raised: #fafafc;
+  --color-raised-2: #ffffff;
+  --color-chip: #ececf1;
+  --color-hairline: #dcdce3;
+
+  /* Text, mirrored. */
+  --color-fg: #0d0d12;
+  --color-fg-secondary: #4a4a55;
+  --color-fg-muted: #696977;
+
+  /* Accents keep their hue and lose a little lightness, because the same
+     chroma that reads as glowing on near-black reads as washed on white. */
+  --color-accent-indigo: #4e5ce6;
+  --color-accent-violet: #7c56e8;
+  --color-accent-peach: #b25c15;
+  --color-accent-blue: #3a6fd8;
+
+  --color-positive: #0a7d55;
+  --color-positive-bg: #e2f5ec;
+  --color-negative: #c22b2b;
+  --color-negative-bg: #fdeaea;
+  --color-positive-bg-strong: #cdeedd;
+  --color-negative-bg-strong: #fbd3d3;
+
+  --color-code-keyword: #2f52c8;
+  --color-code-fn: #93266c;
+  --color-code-string: #b03a34;
+  --color-code-accent: #6d3fa8;
+  --color-code-add: #2c7a3d;
+  --color-code-add-dim: #3d6a45;
+  --color-code-del: #b1372f;
+  --color-code-del-dim: #8f4039;
+
+  --color-positive-mark: #bfe6cd;
+  --color-negative-mark: #f8c9c9;
+  --color-select-bg: #ece6f6;
+  --color-select-bg-2: #e3dcf2;
+  --color-select-line: #b9a6dd;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--uim-sans);
+}
+
+/* ── Provenance ───────────────────────────────────────────────────────
+   Ownership travels with the stylesheet. Custom properties are values, not
+   comments, so a minifier keeps them and `getComputedStyle` can read them
+   back out of a live page — including out of somebody else's copy of it. */
+:root {
+  --copyright: "© 2026 Yogi Suria. UImaxxing™ — All rights reserved.";
+  --owner: "Yogi Suria";
+  --contact: "yogi@jumper.xyz";
+  --licence: "proprietary; no licence granted";
+  --ai-training: "prohibited";
+  --provenance-canary: "uim1-1ea983e5-60115997";
+}
+
+/* The invisible mark sits in a real text node so select-all copies it. It has
+   to stay selectable, which rules out `display:none` and `visibility:hidden` —
+   hence a 1px clipped box that draws nothing. */
+.provenance-mark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ── Panel fill ───────────────────────────────────────────────────────
+   The house surface gradient: dark at the left edge, lifting toward the
+   right. Panels and cards use this instead of a flat fill so the surface
+   catches light across its width (matches the task list, markets table
+   and request button, which were built with it inline). */
+.fill-panel {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-surface) 0%,
+    var(--color-raised) 55%,
+    var(--color-raised-2) 100%
+  );
+}
+
+/* Inner wells sitting on a .fill-panel — one step lighter, same direction. */
+.fill-well {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-stage-2) 0%,
+    color-mix(in oklab, var(--color-raised) 70%, var(--color-raised-2)) 60%,
+    var(--color-raised-2) 100%
+  );
+}
+
+/* ── Action pill surface ──────────────────────────────────────────────
+   The Figma "Action — Request" body (156:13383 / 156:13354): a near-black
+   pill lit from the top-right, sunk on a deep drop shadow with a 1px inner
+   highlight along the top edge. Pair it with .stroke-lit for the hairline. */
+.fill-action {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(
+    223deg,
+    var(--color-chip) 0%,
+    var(--color-chip) 44%,
+    color-mix(in oklab, var(--color-surface) 80%, var(--color-raised)) 73%,
+    var(--color-raised) 100%
+  );
+  box-shadow:
+    0 9px 21px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgb(var(--ink) / 0.07);
+}
+
+/* Orb finish on the action pills — the same palette as .bg-orb with the
+   light rolled around the sphere: periwinkle body upper-left, pale cyan
+   pooling lower-left, a warm tan lobe bottom-right, deep navy at the
+   edges. Sampled from the Figma "Orb" layers (156:13384 / 156:13355). */
+.bg-orb-tilt {
+  background:
+    linear-gradient(
+      154deg,
+      rgba(106, 142, 254, 0) 4%,
+      rgba(106, 142, 254, 0.45) 19%,
+      #6a8efe 35%,
+      rgba(106, 142, 254, 0.45) 52%,
+      rgba(106, 142, 254, 0) 67%
+    ),
+    radial-gradient(69% 227% at 22% 70%, #a5c7c9 0%, #a1745b 45%, #2d2d50 100%);
+}
+
+/* ── Exchange CTA ─────────────────────────────────────────────────────
+   The one saturated fill in the system: the orb gradient rolled to green
+   (Figma "CTA / Exchange (r60)", 156:13358). Deliberately scoped to this
+   one button — semantic positives everywhere else stay on --color-positive,
+   so this does not become a second green. */
+.fill-exchange {
+  background:
+    radial-gradient(
+      54% 54% at 65% 43%,
+      #6afec3 0%,
+      rgba(106, 254, 224, 0.45) 60%,
+      rgba(170, 254, 106, 0) 100%
+    ),
+    radial-gradient(65% 65% at 32% 13%, #a5c7c9 0%, #5ba17c 45%, #2d502d 100%);
+}
+
+
+/* ── Stroke system ────────────────────────────────────────────────────
+   Sampled from the Figma. Three tiers:
+   1. .stroke-aurora / -tr / -soft — the signature multi-hue 1px ring.
+      Reserved for hero elements (prompt bars, install chip, swap widget).
+   2. .stroke-lit / -tl / -tr / -bl / .stroke-bevel — neutral white-alpha
+      hairline with a directional hot spot that fades to nothing.
+   3. Flat hairlines (plain border-white/[0.04..0.08]) for inner chips.
+   Implemented as a 1px masked ring overlay (::before), so it works over
+   any background and inherits the element's radius. Elements using these
+   classes must NOT also have a border-* class. */
+
+.stroke-aurora,
+.stroke-aurora-tr,
+.stroke-aurora-soft,
+.stroke-aurora-mono,
+.stroke-lit,
+.stroke-lit-tl,
+.stroke-lit-tr,
+.stroke-lit-bl,
+.stroke-sheen,
+.stroke-bevel {
+  position: relative;
+}
+
+.stroke-aurora::before,
+.stroke-aurora-tr::before,
+.stroke-aurora-soft::before,
+.stroke-aurora-mono::before,
+.stroke-lit::before,
+.stroke-lit-tl::before,
+.stroke-lit-tr::before,
+.stroke-lit-bl::before,
+.stroke-sheen::before,
+.stroke-bevel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--stroke);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* NOTE: Figma angular gradients normalize to the element's bounding box,
+   so CSS conic-gradient (true angles) smears on wide bars. The aurora
+   strokes are therefore built from aspect-independent layers: a dark
+   directional base + radial hotspots pinned by percentage to the audited
+   anchor positions. */
+
+/* Hot bottom-left: periwinkle pooling up the left edge, near-white
+   crossover (~33% of the bottom) into a salmon peak at bottom-center,
+   dark navy top / dark warm right. (floating ask bar, install chip) */
+.stroke-aurora {
+  --stroke:
+    radial-gradient(
+      ellipse 22% 160% at 33% 100%,
+      rgba(235, 237, 244, 0.95) 0%,
+      rgba(235, 237, 244, 0) 60%
+    ),
+    radial-gradient(
+      ellipse 30% 170% at 52% 100%,
+      rgba(252, 162, 155, 0.5) 0%,
+      rgba(252, 162, 155, 0) 62%
+    ),
+    radial-gradient(
+      ellipse 55% 260% at 0% 100%,
+      #8aa5fc 0%,
+      #5e7cdc 30%,
+      rgba(94, 124, 220, 0) 68%
+    ),
+    linear-gradient(120deg, #2b3352 0%, #2f3546 45%, #362e33 100%);
+}
+
+/* Mirrored + brighter: pale periwinkle-white along the whole right edge,
+   near-white at the top-right quarter, salmon at top-center, periwinkle at
+   bottom-right, dark plum left / navy bottom-left. (neon prompt bar) */
+.stroke-aurora-tr {
+  --stroke:
+    radial-gradient(
+      ellipse 26% 170% at 48% 0%,
+      rgba(242, 144, 136, 0.5) 0%,
+      rgba(242, 144, 136, 0) 60%
+    ),
+    radial-gradient(
+      ellipse 20% 150% at 72% 0%,
+      rgba(237, 239, 244, 0.9) 0%,
+      rgba(237, 239, 244, 0) 60%
+    ),
+    radial-gradient(
+      ellipse 45% 320% at 100% 50%,
+      #d7dff6 0%,
+      #b6c6f7 35%,
+      rgba(182, 198, 247, 0) 70%
+    ),
+    radial-gradient(
+      ellipse 24% 160% at 80% 100%,
+      rgba(147, 172, 250, 0.8) 0%,
+      rgba(147, 172, 250, 0) 60%
+    ),
+    linear-gradient(
+      to left,
+      #6f87c8 0%,
+      #435898 28%,
+      #2c2c48 58%,
+      #352738 85%,
+      #372737 100%
+    );
+}
+
+/* Desaturated aurora — identical light placement to .stroke-aurora with
+   saturation 0 (grayscale). Used on the hero install chip. */
+.stroke-aurora-mono {
+  --stroke:
+    radial-gradient(
+      ellipse 22% 160% at 33% 100%,
+      rgba(240, 240, 240, 0.95) 0%,
+      rgba(240, 240, 240, 0) 60%
+    ),
+    radial-gradient(
+      ellipse 30% 170% at 52% 100%,
+      rgba(206, 206, 206, 0.95) 0%,
+      rgba(206, 206, 206, 0) 62%
+    ),
+    radial-gradient(
+      ellipse 55% 260% at 0% 100%,
+      #a4a4a4 0%,
+      #7e7e7e 30%,
+      rgba(126, 126, 126, 0) 68%
+    ),
+    linear-gradient(120deg, #333333 0%, #333333 45%, #313131 100%);
+}
+
+/* Muted: blue across the top (saturated top-right corner), warm gray down
+   the left into salmon at the lower-left, near-invisible right/bottom.
+   (swap widget) */
+.stroke-aurora-soft {
+  --stroke:
+    radial-gradient(
+      ellipse 38% 200% at 0% 78%,
+      rgba(90, 63, 55, 0.9) 0%,
+      rgba(90, 63, 55, 0) 60%
+    ),
+    radial-gradient(
+      ellipse 30% 160% at 100% 0%,
+      rgba(35, 43, 68, 0.9) 0%,
+      rgba(35, 43, 68, 0) 65%
+    ),
+    linear-gradient(115deg, #454a55 0%, #333849 32%, #1d1f29 62%, #17161a 100%);
+}
+
+/* Oversized, centered layers — the composition the strokes were audited
+   against. Static: motion lives in the colors, not the position. */
+.stroke-aurora::before,
+.stroke-aurora-tr::before,
+.stroke-aurora-soft::before,
+.stroke-aurora-mono::before {
+  background-size: 140% 140%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+}
+
+/* Shimmer: the gradients keep their exact colors while the light sweeps
+   across the element and glides back — one horizontal pass each way, like a
+   sheen catching the edge. The oversized layers (140%) give the hotspots a
+   40%-of-element travel range. */
+@keyframes aurora-shimmer {
+  0%,
+  100% {
+    background-position: 38% 55%;
+  }
+  50% {
+    background-position: 62% 45%;
+  }
+}
+
+/* Solid-color blurred glows have no background to pan, so their filter-free
+   wrapper glides side to side instead — same colors, same shimmer feel. */
+@keyframes glow-shimmer {
+  0%,
+  100% {
+    transform: translateX(-1.25%);
+  }
+  50% {
+    transform: translateX(1.25%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bg-orb,
+  .stroke-aurora::before,
+  .stroke-aurora-tr::before,
+  .stroke-aurora-soft::before,
+  .stroke-aurora-mono::before {
+    animation: aurora-shimmer 9s ease-in-out infinite;
+  }
+  .animate-drift {
+    animation: glow-shimmer 9s ease-in-out infinite;
+  }
+}
+
+/* Neutral lit hairlines — hot spot placement per variant. */
+.stroke-lit {
+  --stroke: radial-gradient(
+    140% 120% at 50% 0%,
+    rgb(var(--ink) / 0.22),
+    rgb(var(--ink) / 0.07) 45%,
+    rgb(var(--ink) / 0.03) 100%
+  );
+}
+.stroke-lit-tl {
+  --stroke: radial-gradient(
+    140% 130% at 18% 0%,
+    rgb(var(--ink) / 0.24),
+    rgb(var(--ink) / 0.06) 50%,
+    rgb(var(--ink) / 0.02) 100%
+  );
+}
+.stroke-lit-tr {
+  --stroke: radial-gradient(
+    140% 130% at 82% 0%,
+    rgb(var(--ink) / 0.17),
+    rgb(var(--ink) / 0.06) 50%,
+    rgb(var(--ink) / 0.02) 100%
+  );
+}
+.stroke-lit-bl {
+  --stroke: radial-gradient(
+    140% 130% at 10% 100%,
+    rgb(var(--ink) / 0.13),
+    rgb(var(--ink) / 0.04) 45%,
+    rgb(var(--ink) / 0) 100%
+  );
+}
+/* Centre-lit sheen for wide filled CTAs: invisible at both ends, brightest
+   halfway across. (exchange CTA) */
+.stroke-sheen {
+  --stroke: linear-gradient(
+    94deg,
+    rgb(var(--ink) / 0),
+    rgb(var(--ink) / 0.4) 50%,
+    rgb(var(--ink) / 0)
+  );
+}
+
+/* Top-lit bevel for small raised buttons (Copy pill): bright top edge,
+   even sides/bottom. */
+.stroke-bevel {
+  --stroke: linear-gradient(
+    180deg,
+    rgb(var(--ink) / 0.32),
+    rgb(var(--ink) / 0.17) 40%,
+    rgb(var(--ink) / 0.15) 100%
+  );
+}
+
+/* Signature "aurora orb" sphere — stops sampled from the Figma orbs
+   (send buttons, voice orb, avatars): pale-blue key light upper-left,
+   warm peach rim light on top, periwinkle core falling to deep indigo. */
+.bg-orb {
+  background:
+    radial-gradient(circle at 68% 6%, rgba(233, 167, 128, 0.9) 0%, rgba(233, 167, 128, 0) 32%),
+    radial-gradient(circle at 27% 16%, rgba(182, 211, 230, 0.85) 0%, rgba(182, 211, 230, 0) 44%),
+    radial-gradient(circle at 8% 44%, rgba(160, 124, 130, 0.5) 0%, rgba(160, 124, 130, 0) 36%),
+    linear-gradient(
+      180deg,
+      #98a4cf 0%,
+      #7588db 32%,
+      #6a88ee 52%,
+      #47579c 82%,
+      #313763 100%
+    );
+  background-size: 130% 130%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+}
+
+.bg-noise {
+  background-image: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    rgb(var(--ink) / 0.05),
+    transparent 60%
+  );
+}
+
+/* ══ Interaction & motion ═══════════════════════════════════════════════
+   One easing and one duration scale for every interaction in the library.
+   Hovers settle snappily — fast out of the gate, gentle landing — and
+   reveals and dropdowns share the curve so nothing feels out of family. */
+
+@theme {
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-text-shimmer: text-shimmer 4.5s linear infinite;
+  --animate-graph-breathe: graph-breathe 7s ease-in-out infinite;
+  --animate-graph-flow: graph-flow 9s linear infinite;
+}
+
+/* Every interactive surface shares this. It transitions the properties an
+   interaction actually touches — never `all`, which fights the gradient
+   and blur work elsewhere in the system. */
+.interactive {
+  transition-property: color, background-color, border-color, box-shadow,
+    opacity, transform, filter;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-snap);
+}
+.interactive:active {
+  transform: scale(0.975);
+  transition-duration: 90ms;
+}
+
+/* Icon affordances. The icon moves, not the button, so the hit target and
+   any ring stay put. */
+.hover-spin > svg,
+.hover-spin > * > svg {
+  transition: transform 220ms var(--ease-snap);
+}
+.hover-spin:hover > svg,
+.hover-spin:hover > * > svg {
+  transform: rotate(90deg);
+}
+
+.hover-tilt > svg {
+  transition: transform 220ms var(--ease-snap);
+}
+.hover-tilt:hover > svg {
+  transform: rotate(-12deg) scale(1.08);
+}
+
+.hover-nudge > svg {
+  transition: transform 200ms var(--ease-snap);
+}
+.hover-nudge:hover > svg {
+  transform: translateX(2px);
+}
+
+.hover-flip > svg {
+  transition: transform 260ms var(--ease-snap);
+}
+.hover-flip:hover > svg {
+  transform: rotate(180deg);
+}
+
+/* Rows in tables and lists. */
+.row-hover {
+  transition:
+    background-color 160ms var(--ease-snap),
+    color 160ms var(--ease-snap);
+}
+.row-hover:hover {
+  background-color: rgb(var(--ink) / 0.035);
+}
+
+/* Cards that lift under the pointer. */
+.hover-raise {
+  transition:
+    transform 200ms var(--ease-snap),
+    box-shadow 200ms var(--ease-snap);
+}
+.hover-raise:hover {
+  transform: translateY(-2px);
+}
+
+/* Hover is a statement about where the pointer is, and during a fast scroll it
+   is not one the page can honestly make: the pointer is still and the cards are
+   the things moving, so every card that passes under it lifts, shadows and
+   drops again in the few frames it takes to go by. Read as intent it is wrong —
+   nobody hovered anything — and drawn it is a row of tiles flickering.
+
+   So the lift stands down above a speed, and the transition with it, because a
+   card caught mid-lift when the flag goes up should be flat on the next frame
+   rather than easing there while it travels. `data-scrolling` is set by the
+   scroll runner, which is the only thing that knows the velocity. */
+:root[data-scrolling] .hover-raise,
+:root[data-scrolling] .hover-tilt {
+  transition: none;
+}
+:root[data-scrolling] .hover-raise:hover {
+  transform: none;
+}
+
+/* ── Text treatments ────────────────────────────────────────────────── */
+
+/* A sheen crawling across text — "this is live". Override the two custom
+   properties to re-tint it. */
+.text-shimmer {
+  --shimmer-base: var(--color-fg-muted);
+  --shimmer-peak: var(--color-fg);
+  /* A wide, soft band: at 28→48→68 the sheen takes about a fifth of the
+     cycle to cross a word, which reads as a light gliding through. The old
+     34→62 crossed in half that and read as a blink. */
+  background-image: linear-gradient(
+    100deg,
+    var(--shimmer-base) 28%,
+    var(--shimmer-peak) 48%,
+    var(--shimmer-base) 68%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The travel has to be a whole number of pattern periods or the band
+   teleports at the loop. The image is 260% wide and repeats, so a period is
+   2.6x the span; a background-position percentage moves the image by
+   1.6x the span. Two periods therefore need 5.2 / 1.6 = 325% of travel,
+   centred on 50% so the sheen sits where it always did mid-cycle. Anything
+   else (190% -> -90% travelled 1.72 periods) snaps once per cycle. */
+@keyframes text-shimmer {
+  from {
+    background-position: 212.5% 0;
+  }
+  to {
+    background-position: -112.5% 0;
+  }
+}
+
+/* Per-character entrance: rolls up out of a blur. Used by the typing field
+   as each character lands, and by the ticker on reveal. */
+@keyframes roll-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(0.42em) scaleY(1.08);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+.roll-in {
+  display: inline-block;
+  white-space: pre;
+  animation: roll-blur-in 420ms var(--ease-glide) both;
+}
+
+/* Caret: breathes rather than blinking on and off, so there is no hard
+   edge. Its position is eased by the component, so it glides between
+   characters instead of jumping. */
+@keyframes caret-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.caret-smooth {
+  transition: transform 110ms var(--ease-snap);
+  animation: caret-pulse 1.15s var(--ease-glide) infinite;
+}
+.caret-smooth[data-typing="true"] {
+  animation: none;
+  opacity: 1;
+}

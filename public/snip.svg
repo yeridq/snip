@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#98a4cf"/>
+      <stop offset="0.32" stop-color="#7588db"/>
+      <stop offset="0.52" stop-color="#6a88ee"/>
+      <stop offset="0.82" stop-color="#47579c"/>
+      <stop offset="1" stop-color="#313763"/>
+    </linearGradient>
+    <radialGradient id="peach" cx="0.68" cy="0.06" r="0.32">
+      <stop offset="0" stop-color="#e9a780" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#e9a780" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="key" cx="0.27" cy="0.16" r="0.44">
+      <stop offset="0" stop-color="#b6d3e6" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#b6d3e6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="20" fill="url(#body)"/>
+  <rect width="64" height="64" rx="20" fill="url(#key)"/>
+  <rect width="64" height="64" rx="20" fill="url(#peach)"/>
+  <g transform="translate(12 12) scale(1.6667)" fill="none" stroke="#0e1018" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.75 9.25V7.75a5 5 0 0 1 5-5h1.5"/>
+    <path d="M14.75 2.75h1.5a5 5 0 0 1 5 5v1.5"/>
+    <path d="M21.25 14.75v1.5a5 5 0 0 1-5 5h-1.5"/>
+    <path d="M9.25 21.25h-1.5a5 5 0 0 1-5-5v-1.5"/>
+    <rect x="8" y="8" width="8" height="8" rx="2.6" fill="#0e1018" stroke="none"/>
+  </g>
+</svg>

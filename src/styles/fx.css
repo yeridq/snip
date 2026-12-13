@@ -1,0 +1,518 @@
+/* Motion. Ported from the Studio site (app/globals.css, app/gallery-fx.css) with
+   Snip's own pieces after them. The rule for this app: things move when they
+   arrive or when a hand is on them, and never loop while the window sits idle.
+   Reduced motion: nothing travels, things only fade, quickly. */
+
+/* ── Wake slider (globals.css) ─────────────────────────────────────────── */
+.wks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wks-track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 6px;
+  outline: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.wks-track:focus-visible {
+  box-shadow:
+    0 0 0 1.5px rgb(var(--ink) / 0.35),
+    0 0 0 5px rgb(var(--ink) / 0.06);
+}
+.wks-bar {
+  flex: none;
+  width: 3px;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.13);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  transition: background-color 200ms var(--ease-snap);
+}
+.wks-bar[data-on] {
+  background: rgb(var(--ink) / 0.9);
+}
+.wks-value {
+  flex: none;
+  min-width: 3.4rem;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+  text-align: right;
+}
+.wks-unit {
+  margin-left: 2px;
+  color: var(--color-fg-muted);
+}
+
+/* ── Arrivals (globals.css) ────────────────────────────────────────────── */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.view-in {
+  animation: view-in 280ms var(--ease-glide) both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(4px);
+  }
+}
+.rise-in {
+  animation: rise-in 420ms var(--ease-glide) both;
+}
+
+@keyframes flash-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.flash-in {
+  animation: flash-in 2600ms var(--ease-glide) both;
+}
+
+/* the confirm card: it rises in; the dark behind it is there at once (age-in) */
+@keyframes age-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    filter: blur(6px);
+  }
+}
+.age-in {
+  animation: age-in 520ms var(--ease-glide) both;
+}
+
+/* Dialog fades */
+@keyframes lib-in {
+  from {
+    opacity: 0;
+  }
+}
+.lib-in {
+  animation: lib-in 220ms var(--ease-glide) both;
+}
+@keyframes lib-out {
+  to {
+    opacity: 0;
+  }
+}
+/* stepping to the next or previous one: a short slide from that side */
+@keyframes viewer-step {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--step, 1) * 8px));
+  }
+}
+.viewer-step {
+  animation: viewer-step 100ms ease-out both;
+}
+
+/* ── The gallery's tiles: the cascade as it opens, and a new capture landing ─ */
+@keyframes gfx-tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+.gfx-cascade .gfx-tile {
+  animation: gfx-tile-in 440ms var(--ease-glide) var(--gfx-d, 0ms) backwards;
+}
+@keyframes tile-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+  }
+}
+.tile-arrive {
+  animation: tile-arrive 560ms var(--ease-glide) both;
+}
+
+/* ── The library's fan of cards (globals.css) ──────────────────────────── */
+.fan-card {
+  transform-origin: 50% 150%;
+  transform: translate(-50%, -50%) translateX(var(--x)) rotate(var(--r));
+  transition: transform 320ms var(--ease-snap);
+}
+.fan-host:hover .fan-card {
+  transform: translate(-50%, -54%) translateX(calc(var(--x) * 1.45)) rotate(calc(var(--r) * 1.5));
+}
+
+/* ── Pop-ups from the bottom on a soft spring (gallery-fx.css) ─────────── */
+@keyframes gfx-pop-rise {
+  from {
+    transform: translateY(18px) scale(0.94);
+  }
+}
+@keyframes gfx-pop-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gfx-pop-sink {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+.gfx-pop-in {
+  transform-origin: 50% 100%;
+  animation:
+    gfx-pop-rise 480ms var(--ease-glide) both,
+    gfx-pop-fade 200ms var(--ease-glide) both;
+}
+/* a damped spring (damping ratio 0.72): it swings ~4% past and settles */
+@supports (animation-timing-function: linear(0, 1)) {
+  .gfx-pop-in {
+    animation-timing-function:
+      linear(0, 0.0282, 0.0995, 0.1969, 0.3074, 0.421, 0.5308, 0.632, 0.722, 0.7993, 0.8637, 0.9157, 0.9564, 0.987, 1.0089, 1.0237, 1.0327, 1.0372, 1.0384, 1.0372, 1.0343, 1.0305, 1.0263, 1.0219, 1.0177, 1.0139, 1.0104, 1.0075, 1.0051, 1.0031, 1.0016, 1.0004, 0.9996, 0.9991, 0.9987, 0.9986, 0.9985, 0.9986, 0.9987, 0.9988, 1),
+      var(--ease-glide);
+  }
+}
+.gfx-pop-out {
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  animation: gfx-pop-sink 150ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* ── Menus (the site's .settings-pop, as a keyframe) ───────────────────── */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+.menu-pop {
+  transform-origin: var(--origin, top right);
+  animation:
+    menu-in 240ms var(--ease-glide) both,
+    lib-in 160ms var(--ease-snap) both;
+}
+
+/* ── Settings: the sheet rises in over the dimmed gallery and sinks away ─ */
+.settings-sheet {
+  transition:
+    opacity 280ms var(--ease-glide),
+    translate 480ms var(--ease-glide),
+    scale 480ms var(--ease-glide);
+}
+.settings-sheet[data-state="out"] {
+  opacity: 0;
+  translate: 0 10px;
+  scale: 0.985;
+  transition-duration: 180ms, 220ms, 220ms;
+  transition-timing-function: var(--ease-snap);
+}
+@starting-style {
+  .settings-sheet[data-state="in"] {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.97;
+  }
+}
+
+/* instant replay's buffer: it fills on between the once-a-second reports */
+.replay-fill {
+  transition: width 1000ms linear;
+}
+.scrim {
+  transition: opacity 320ms var(--ease-glide);
+}
+.scrim[data-state="out"] {
+  opacity: 0;
+}
+@starting-style {
+  .scrim[data-state="in"] {
+    opacity: 0;
+  }
+}
+
+/* ── Toasts ────────────────────────────────────────────────────────────── */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    filter: blur(4px);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.toast-in {
+  animation: toast-in 380ms var(--ease-glide) both;
+}
+.toast-out {
+  animation: toast-out 200ms var(--ease-snap) both;
+}
+
+/* ── The orbiting glow border (the site's Gradient Glow Button) ─────────────
+   Snip keeps the light where it is and only turns it while a hand is on it. */
+.glow-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    color-mix(in oklab, var(--color-fg) 7%, transparent) 0deg,
+    var(--color-accent-indigo) 58deg,
+    var(--color-accent-violet) 100deg,
+    var(--color-accent-peach) 148deg,
+    var(--color-accent-blue) 196deg,
+    color-mix(in oklab, var(--color-accent-blue) 35%, transparent) 232deg,
+    color-mix(in oklab, var(--color-fg) 7%, transparent) 280deg,
+    color-mix(in oklab, var(--color-fg) 7%, transparent) 360deg
+  );
+  rotate: 200deg;
+  animation: glow-orbit 4s linear infinite paused;
+  transition: filter 450ms var(--ease-glide);
+}
+.glow-host:hover .glow-ring,
+.glow-host:focus-within .glow-ring {
+  animation-play-state: running;
+}
+@keyframes glow-orbit {
+  from {
+    rotate: 200deg;
+  }
+  to {
+    rotate: 560deg;
+  }
+}
+
+/* ── Light that follows the pointer (the ask bar's Cursor Glow CTA) ────── */
+@property --cg-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 220px;
+}
+@property --cg-y {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 40px;
+}
+.cg-host {
+  transition: box-shadow 220ms var(--ease-snap);
+}
+.cg-host:hover {
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.55),
+    0 8px 28px -6px color-mix(in oklab, var(--color-accent-indigo) 32%, transparent),
+    inset 0 1px 0 rgba(245, 245, 245, 0.11);
+}
+.cg-field {
+  opacity: 0;
+  transition-property: opacity, --cg-x, --cg-y;
+  transition-duration: 300ms, 700ms, 700ms;
+  transition-timing-function: var(--ease-glide);
+}
+.cg-host:hover .cg-field {
+  opacity: 1;
+  transition-duration: 200ms, 170ms, 170ms;
+  transition-timing-function: var(--ease-glide), var(--ease-snap), var(--ease-snap);
+}
+.cg-glow {
+  background:
+    radial-gradient(
+      circle 74px at var(--cg-x) var(--cg-y),
+      color-mix(in oklab, var(--color-accent-violet) 46%, transparent) 0%,
+      color-mix(in oklab, var(--color-accent-indigo) 24%, transparent) 44%,
+      transparent 78%
+    ),
+    radial-gradient(
+      circle 150px at var(--cg-x) var(--cg-y),
+      color-mix(in oklab, var(--color-accent-indigo) 11%, transparent) 0%,
+      transparent 70%
+    );
+}
+.cg-rim {
+  padding: 1px;
+  background: radial-gradient(
+    circle 86px at var(--cg-x) var(--cg-y),
+    color-mix(in oklab, var(--color-fg) 60%, transparent) 0%,
+    color-mix(in oklab, var(--color-accent-indigo) 38%, transparent) 44%,
+    transparent 80%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+/* ── The recording dot: it breathes only while a recording runs ────────── */
+@keyframes rec-halo {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes rec-dot {
+  50% {
+    opacity: 0.55;
+  }
+}
+.rec-dot {
+  animation: rec-dot 1.6s ease-in-out infinite;
+}
+.rec-halo {
+  animation: rec-halo 1.6s var(--ease-glide) infinite;
+}
+
+/* while a new shortcut is being listened for */
+@keyframes listen-glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+.listen-glow {
+  animation: listen-glow 1.4s ease-in-out infinite;
+}
+
+/* ── Tiles ─────────────────────────────────────────────────────────────── */
+.tile {
+  transition:
+    transform 200ms var(--ease-snap),
+    box-shadow 200ms var(--ease-snap);
+}
+.tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -12px rgba(0, 0, 0, 0.8);
+}
+.tile-media {
+  transition:
+    transform 500ms var(--ease-glide),
+    border-radius 300ms var(--ease-glide),
+    filter 200ms var(--ease-snap);
+}
+.tile:hover .tile-media {
+  transform: scale(1.03);
+}
+.tile[data-selected] .tile-media {
+  transform: scale(0.9);
+  border-radius: 8px;
+}
+.tile[data-selected]:hover .tile-media {
+  transform: scale(0.92);
+}
+:root[data-scrolling] .tile,
+:root[data-scrolling] .tile-media {
+  transition: none;
+}
+:root[data-scrolling] .tile:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* A large batch captured on one day can span many screens. */
+.day-group,
+.gallery-row {
+  content-visibility: auto;
+}
+.gallery-row {
+  overflow-clip-margin: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-setup[open] {
+    animation: privacy-open 260ms var(--ease-glide) both;
+  }
+  .privacy-setup[open]::backdrop {
+    animation: privacy-dim 210ms ease-out both;
+  }
+  .privacy-step {
+    --step-offset: 12px;
+    animation: privacy-step-in 240ms var(--ease-glide) both;
+  }
+  .privacy-step[data-direction="back"] {
+    --step-offset: -12px;
+  }
+}
+
+@keyframes privacy-open {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+}
+@keyframes privacy-dim {
+  from { opacity: 0; }
+}
+@keyframes privacy-step-in {
+  from { opacity: 0; transform: translateX(var(--step-offset)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-in,
+  .rise-in,
+  .flash-in,
+  .age-in,
+  .viewer-step,
+  .tile-arrive,
+  .gfx-cascade .gfx-tile,
+  .glow-ring,
+  .rec-halo,
+  .listen-glow {
+    animation: none;
+  }
+  .lib-in,
+  .menu-pop,
+  .toast-in,
+  .gfx-pop-in {
+    animation: lib-in 120ms linear both;
+  }
+  .toast-out,
+  .gfx-pop-out {
+    animation: lib-out 100ms linear both;
+  }
+  .rec-dot {
+    animation: none;
+  }
+  .settings-sheet,
+  .replay-fill,
+  .scrim,
+  .tile,
+  .tile-media,
+  .cg-field,
+  .wks-bar {
+    transition: none;
+  }
+  .tile:hover {
+    transform: none;
+  }
+  .tile:hover .tile-media {
+    transform: none;
+  }
+}

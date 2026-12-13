@@ -1,0 +1,15 @@
+[package]
+name = "snip-record"
+description = "Screen + multi-track audio recorder: DXGI Desktop Duplication -> D3D11 video processor -> hardware encoder (Media Foundation) -> MP4"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+windows.workspace = true
+windows-core = "0.62"
+parking_lot.workspace = true
+log.workspace = true
+
+[dev-dependencies]

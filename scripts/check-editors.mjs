@@ -1,0 +1,120 @@
+// Run after npm run build:ui-test. The release bundle has no browser fixtures.
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { chromium } from "playwright-core";
+
+mkdirSync(".shots", { recursive: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+const page = await browser.newPage({ viewport: { width: 980, height: 680 }, reducedMotion: "reduce", colorScheme: "dark" });
+page.setDefaultTimeout(18000);
+const errors = [];
+page.on("pageerror", e => errors.push(String(e)));
+const origin = "https://snip.test/";
+await page.route(origin + "**", route => {
+  const path = new URL(route.request().url()).pathname.slice(1);
+  return route.fulfill({ path: join(".shots", "ui", path || "index.html") });
+});
+const button = name => page.getByRole("button", { name, exact: true });
+const click = async name => button(name).click();
+const dialog = page.locator("dialog[open]");
+const screenshot = async name => {
+  await page.evaluate(() => document.fonts.ready);
+  await dialog.screenshot({ path: ".shots/" + name + ".png" });
+};
+const drag = async (x,y,toX,toY) => {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(toX, toY, { steps: 7 });
+  await page.mouse.up();
+};
+try {
+  await page.goto(origin + "?setup&tab=image&view=0");
+  await dialog.waitFor();
+  await dialog.getByText("Welcome to Snip").waitFor();
+  await screenshot("welcome");
+  await click("Continue");
+  await click("Back");
+  await click("Continue");
+  assert.equal(await dialog.getByRole("switch", { name: "Microphone" }).getAttribute("aria-checked"), "false");
+  assert.equal(await dialog.getByRole("switch", { name: "Instant replay" }).getAttribute("aria-checked"), "false");
+  const replace = dialog.getByRole("switch", { name: "Replace Windows Snipping Tool" });
+  assert.equal(await replace.getAttribute("aria-checked"), "true");
+  assert.equal(await dialog.locator(".privacy-step").evaluate(step => getComputedStyle(step).animationName), "none");
+  await screenshot("privacy-setup");
+  await replace.click();
+  await click("Back");
+  await click("Continue");
+  assert.equal(await replace.getAttribute("aria-checked"), "false");
+  await click("Open gallery");
+  await click("Edit");
+  const canvas = page.locator(".edit-stage canvas");
+  await canvas.waitFor();
+  const draw = async (x1,y1,x2,y2) => {
+    const r = await canvas.boundingBox();
+    await drag(r.x+r.width*x1, r.y+r.height*y1, r.x+r.width*x2, r.y+r.height*y2);
+  };
+  const size = () => canvas.evaluate(c => [c.width,c.height]);
+  const pixel = () => canvas.evaluate(c => [...c.getContext("2d").getImageData(c.width*.5,c.height*.2,1,1).data]);
+  const original = await size();
+  await draw(.95,.96,.05,.04);
+  const cropped = await size();
+  assert(cropped[0] < original[0] && cropped[1] < original[1]);
+  await click("Undo");
+  assert.deepEqual(await size(),original);
+  await click("Redo");
+  assert.deepEqual(await size(),cropped);
+  await click("Blur");
+  await draw(.2,.32,.55,.53);
+  await click("Redact");
+  await draw(.32,.17,.68,.23);
+  assert.deepEqual(await pixel(),[0,0,0,255]);
+  await click("Arrow");
+  await draw(.71,.67,.57,.45);
+  await click("Text");
+  await page.getByLabel("Label text").fill("Check this");
+  const r = await canvas.boundingBox();
+  await page.mouse.click(r.x+r.width*.69,r.y+r.height*.7);
+  await screenshot("quick-edit");
+  await page.setViewportSize({ width: 520, height: 480 });
+  assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight));
+  await click("Save & copy");
+  await dialog.waitFor({state:"hidden"});
+  await click("Edit");
+  await canvas.waitFor();
+  assert.deepEqual(await size(),cropped);
+  assert.deepEqual(await pixel(),[0,0,0,255]);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
+  console.log("Setup, crop, undo, redo, blur, redact, arrow, label and reopen passed",cropped);
+
+  await page.setViewportSize({ width: 980, height: 680 });
+  await page.goto(origin + "?tab=clip&view=0");
+  await page.locator('video[src^="blob:"]').first().waitFor({timeout:40000});
+  await click("Trim");
+  const start = page.getByLabel("Trim start");
+  const end = page.getByLabel("Trim end");
+  await page.waitForFunction(() => !document.querySelector(".trim-start")?.disabled && !!document.querySelector(".trim-start"));
+  const rail = await page.locator(".trim-rail").boundingBox();
+  const y = rail.y+rail.height/2;
+  await drag(rail.x-7,y,rail.x+rail.width*.22-7,y);
+  await drag(rail.x+rail.width+7,y,rail.x+rail.width*.77+7,y);
+  assert(Number(await start.inputValue()) > 0);
+  assert(Number(await end.inputValue()) < Number(await end.getAttribute("max")));
+  await click("Preview cut");
+  await page.waitForFunction(() => !document.querySelector(".edit-video video").paused);
+  await screenshot("clip-trim");
+  await click("Reset");
+  assert(await button("Save copy").isDisabled());
+  await start.press("ArrowRight");
+  await click("Save copy");
+  await dialog.waitFor({state:"hidden"});
+  console.log("Both trim handles, preview, reset, keyboard trim and save passed");
+  assert.deepEqual(errors, []);
+} catch(e) {
+  console.error(errors, (await page.locator("body").innerText()).slice(-850));
+  await page.screenshot({path:".shots/editor-failure.png"});
+  throw e;
+} finally {
+  await browser.close();
+}

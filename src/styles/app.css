@@ -1,0 +1,96 @@
+@import "tailwindcss";
+/* The uimaxx sheet: colour tokens, aurora strokes, orb, motion. After Tailwind, before anything of our own. */
+@import "./uimaxxing.css";
+/* The site's own motion, ported (globals.css / gallery-fx.css), plus Snip's. */
+@import "./fx.css";
+
+@theme inline {
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+:root {
+  /* uimaxx reads these for its body stack */
+  --font-geist-sans: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
+  /* the title bar */
+  --bar-h: 44px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  /* an app, not a page: nothing is selectable unless it is a field */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button {
+  cursor: default;
+}
+
+.launch-intro + .app { visibility: hidden }
+.launch-intro[data-opening="true"] + .app {
+  visibility: visible;
+  animation: launch-reveal 280ms cubic-bezier(.22,.8,.23,1) both;
+}
+@keyframes launch-reveal {
+  from { clip-path: inset(38% 32% round 28px); opacity: 0; transform: scale(.92) }
+  40% { opacity: 1 }
+  to { clip-path: inset(0 round 0); opacity: 1; transform: scale(1) }
+}
+
+::selection {
+  background: var(--color-select-bg-2);
+}
+
+:focus-visible {
+  outline: none;
+}
+
+img,
+video {
+  -webkit-user-drag: none;
+}
+
+/* ── Snip lives in the tray: nothing loops while it sits there ────────────
+   uimaxx shimmers the orb and the aurora strokes forever; here they hold
+   their resting light. (Same specificity, later in the cascade, so these win
+   over the sheet's no-preference block.) */
+.bg-orb,
+.stroke-aurora::before,
+.stroke-aurora-tr::before,
+.stroke-aurora-soft::before,
+.stroke-aurora-mono::before,
+.animate-drift {
+  animation: none;
+}
+
+/* thin, quiet scrollbars (the site's .term-scroll) */
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink) / 0.14) transparent;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

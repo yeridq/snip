@@ -1,0 +1,121 @@
+[workspace]
+resolver = "2"
+members = ["src-tauri", "crates/snip-record", "crates/snip-native"]
+
+[workspace.package]
+version = "0.1.4"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+snip-record = { path = "crates/snip-record" }
+snip-native = { path = "crates/snip-native" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+parking_lot = "0.12"
+png = "0.18"
+log = { version = "0.4", features = ["release_max_level_off"] }
+
+# One feature union for the whole workspace, so every crate compiles the same `windows` build.
+windows = { version = "0.62", features = [
+    "Foundation",
+    "Foundation_Metadata",
+    "Graphics",
+    "Graphics_Capture",
+    "Graphics_DirectX",
+    "Graphics_DirectX_Direct3D11",
+    "Security_Authorization_AppCapabilityAccess",
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Media",
+    "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming",
+    "Win32_Media_MediaFoundation",
+    "Win32_Media_Multimedia",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Performance",
+    "Win32_System_Registry",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Direct3D11",
+    "Win32_System_WinRT_Graphics_Capture",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.dev]
+opt-level = 0
+debug = "line-tables-only"
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 1
+
+# The bindings are thin FFI wrappers: optimizing them in dev costs ~20 min and >1 GB of RAM on this PC.
+[profile.dev.package.windows]
+opt-level = 0
+
+# Snip's own crates are small: optimized even in dev, so a dev build with `--features custom-protocol` is a
+# fast, shippable build (no console window, no debug checks) without a 1-hour release compile on this PC.
+[profile.dev.package.snip]
+# Tray glue only (the heavy work is in snip-record / snip-native): opt-level 1 builds much faster on this PC.
+opt-level = 1
+debug-assertions = false
+overflow-checks = false
+
+[profile.dev.package.snip-native]
+opt-level = 3
+debug-assertions = false
+overflow-checks = false
+
+[profile.dev.package.snip-record]
+opt-level = 3
+debug-assertions = false
+overflow-checks = false
+
+# PNG encoding of every snip.
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+[profile.dev.package.crc32fast]
+opt-level = 3
+[profile.dev.package.simd-adler32]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+strip = true
+panic = "unwind"
+
+# Thin wrappers over Windows calls: optimizing them harder buys nothing and costs a long, memory-hungry build.
+[profile.release.package.windows]
+opt-level = 1

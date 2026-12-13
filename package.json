@@ -1,0 +1,36 @@
+{
+  "name": "snip-ui",
+  "private": true,
+  "version": "0.1.4",
+  "description": "Snip - the window of the tray app that replaces the Windows Snipping Tool (Tauri 2 + React)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "build:ui-test": "vite build --mode test --outDir .shots/ui",
+    "test:ui": "npm run build:ui-test && node scripts/check-gallery.mjs && node scripts/check-editors.mjs && node scripts/check-updates.mjs",
+    "preview": "npm run build:ui-test && vite preview --outDir .shots/ui --port 1430 --strictPort",
+    "shot": "node scripts/shot.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "playwright-core": "^1.65.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

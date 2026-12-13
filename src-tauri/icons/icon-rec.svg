@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The tray icon while recording: the same tile with a red centre. -->
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#98a4cf"/>
+      <stop offset="0.32" stop-color="#7588db"/>
+      <stop offset="0.52" stop-color="#6a88ee"/>
+      <stop offset="0.82" stop-color="#47579c"/>
+      <stop offset="1" stop-color="#313763"/>
+    </linearGradient>
+    <radialGradient id="ice" cx="0.27" cy="0.16" r="0.44">
+      <stop offset="0" stop-color="#b6d3e6" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#b6d3e6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="peach" cx="0.68" cy="0.06" r="0.32">
+      <stop offset="0" stop-color="#e9a780" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#e9a780" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="232" fill="url(#base)"/>
+  <rect x="48" y="48" width="928" height="928" rx="232" fill="url(#ice)"/>
+  <rect x="48" y="48" width="928" height="928" rx="232" fill="url(#peach)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="72" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M276 432 V336 a60 60 0 0 1 60 -60 H432"/>
+    <path d="M592 276 H688 a60 60 0 0 1 60 60 V432"/>
+    <path d="M748 592 V688 a60 60 0 0 1 -60 60 H592"/>
+    <path d="M432 748 H336 a60 60 0 0 1 -60 -60 V592"/>
+  </g>
+  <circle cx="512" cy="512" r="150" fill="#ffffff"/>
+  <circle cx="512" cy="512" r="112" fill="#f43f5e"/>
+</svg>
